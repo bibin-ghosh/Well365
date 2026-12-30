@@ -177,3 +177,53 @@ dialog .banner strong{font-size:20px}
 .day details{margin:12px 0}
 .day details h3{display:none}
 @media(max-width:390px){.bars button b{font-size:12px}.range{font-size:14px}.range .round{width:35px;height:35px}.range{gap:5px}}
+/* Keep the install action reachable, even before first setup. */
+.welcomeTop{display:flex;align-items:center;justify-content:space-between;min-height:clamp(52px,8dvh,70px)}
+.installBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:white;background:var(--navy);border-radius:24px;min-height:39px;padding:0 15px;margin-left:auto}
+.installBtn .ic{width:18px;color:#ffad71}
+.top .installBtn{margin-right:5px}
+.setup,.unlock{padding-top:0;padding-bottom:max(8px,var(--safe))}
+.setup .intro,.unlock .intro{margin-top:0;aspect-ratio:auto;height:clamp(85px,21dvh,210px);max-height:48cqw;background-position:center 38%;display:flex;flex-direction:column;justify-content:center;padding:0 5.55% 3cqw}
+.setup{--gap:clamp(10px,2.2dvh,22px);--field:clamp(42px,6.5dvh,52px)}
+.setup h2{margin:var(--gap) 0 0}
+.setup label{margin:var(--gap) 0 0}
+.setup input:not([type=checkbox]),.setup .step{height:var(--field);margin-top:5px}
+.setup .step input[type=number]{margin:0;height:100%}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metrics label{min-width:0}
+.metrics .step button{flex-basis:clamp(34px,10cqw,44px)}
+.setup p{margin:7px 0 0;font-size:13px}
+.setup .primary{margin-top:var(--gap)}
+.setup .link{margin:5px auto 0;min-height:42px}
+.setup #offline{margin:2px 0 0;font-size:12px}
+.setup.protected .intro{display:none}
+.setup.protected{--gap:clamp(7px,1.45dvh,16px)}
+@media(max-height:680px){
+ .setup .intro{height:17dvh}
+ .setup .primary{min-height:43px}
+ .setup.protected h2{display:none}
+ .setup.protected form>p{display:none}
+ .setup.protected .metrics label:last-child span:first-child:after{content:" · optional";font-size:11px}
+}
+@media(max-height:570px){
+ .setup .intro,.setup h2{display:none}
+ .setup{--gap:8px;--field:39px}
+ .setup .link{min-height:36px;margin-top:1px}
+ .setup.protected #passwords p{font-size:12px}
+}
+@media(max-width:350px){
+ .brand{font-size:21px}
+ .brand img{width:30px}
+ .top{gap:3px}
+ .installBtn{font-size:13px;padding:0 11px}
+ .setup.protected .metrics label:last-child span:first-child:after{content:" (opt.)"}
+}
+@media(display-mode:standalone){.installBtn{display:none}}
+@media(min-height:550px) and (max-height:680px){
+ .setup:not(.protected) .intro{display:flex;height:min(44cqw,24dvh);background-position:center 26%}
+}
+@media(min-height:740px){
+ .setup:not(.protected){--gap:clamp(19px,2.8dvh,28px)}
+ .setup:not(.protected) .intro{height:48cqw}
+ .setup:not(.protected) .link{margin-top:12px}
+}

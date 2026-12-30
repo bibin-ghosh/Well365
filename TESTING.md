@@ -1,3 +1,7 @@
+# Well365 1.0.1 mobile update
+
+Setup and Install were reviewed in Chrome using 320 × 568, 360 × 640 and 390 × 844 frames. The fallback instructions appeared when the native prompt was unavailable. The 219 automated checks passed again. Native phone installation still needs a device check.
+
 # Well365 1.0.0 verification
 
 The release was tested with disposable records on a local subpath. No test records, browser profile, backups or sample spreadsheets are included in this distribution.

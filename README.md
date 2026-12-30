@@ -1,4 +1,4 @@
-# Well365 1.0.0
+# Well365 1.0.1
 
 Well365 is a mobile-first, offline activity diary. The Sunset Orange release is ready for a static HTTPS host. No build step, API key, database server or account is needed. The first launch starts with a blank profile and no sample records.
 
@@ -8,7 +8,7 @@ Well365 is a mobile-first, offline activity diary. The Sunset Orange release is 
 2. In the repository, choose **Add file → Upload files**. Drag the extracted contents, including the entire **assets** folder. Commit to **main**. Check that **index.html**, **sw.js**, **manifest.webmanifest** and **assets/** are directly at the top level. Uploading the unopened ZIP or a containing folder will not put the app at the site root.
 3. Open **Settings → Pages**. Under **Build and deployment**, select **Deploy from a branch**, then **main** and **/ (root)**. Save.
 4. Open the published HTTPS link shown on the Pages screen. It typically looks like `https://YOUR-USERNAME.github.io/well365/`. Wait for **Ready offline** on the setup screen or at the bottom of Home or Settings. The first visit downloads about 7 MB including the offline photo reader.
-5. On Android, open the site in Chrome and use **Install app** or **Add to Home screen** in the browser menu. On iPhone, open in Safari and use **Share → Add to Home Screen**. Launch from the icon before entering records. Some browser and installed-app storage areas are separate.
+5. Tap **Install** in the header. If the native prompt is unavailable, follow the instructions shown. On Android, open the site in Chrome and use **Install app** or **Add to Home screen** in the browser menu. On iPhone, open in Safari and use **Share → Add to Home Screen**. Launch from the icon before entering records. Some browser and installed-app storage areas are separate.
 6. Complete setup in the app you intend to use. To check offline operation, switch to airplane mode, reopen the icon and view the calendar. Do not launch the site by double-clicking index.html from the ZIP.
 
 For GitHub documentation see [Configure a Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).

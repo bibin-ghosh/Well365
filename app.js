@@ -94,15 +94,38 @@ function launch(){reset();remind(true)}
 function formProfile(p={}){
  return field('name','Name',p.name,'text','maxlength="70" autocomplete="given-name" required')+numeric('height','Height (cm)',p.height,1,false,350)+numeric('weight','Starting weight (kg) · Optional',p.weight,0.1,true,1500)
 }
+let installed=false
+const standalone=()=>installed||navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches
+function installButton(){
+ if(standalone())return ''
+ return btn('install','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Install','installBtn','Install Well365')
+}
+function installHeader(){return '<div class="welcomeTop">'+brand()+installButton()+'</div>'}
+function installHelp(){
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const android=/Android/i.test(navigator.userAgent)
+ const apple='<h3>iPhone or iPad</h3>Open this page in Safari. Tap <b>Share → Add to Home Screen</b>. Enable <b>Open as Web App</b> if shown, then tap <b>Add</b>.'
+ const chrome='<h3>Android</h3>Open this page in Chrome. Tap <b>⋮ → Add to Home screen → Install</b>. Some versions show <b>Install app</b> directly.'
+ popup('<h2>Install Well365</h2>'+(ios?apple:android?chrome:chrome+apple+note('On a computer, look for the install icon in the browser address bar.'))+note('Open the published HTTPS link in your browser. If the app is already installed, use its home screen icon.')+btn('close','Got it','dark'))
+}
+async function installApp(){
+ if(!installEvent)return installHelp()
+ const prompt=installEvent
+ installEvent=null
+ try{await prompt.prompt();await prompt.userChoice}catch{installHelp()}
+}
 function setup(){
- return `${brand()}<div class="intro"><h1>Welcome!</h1><b>Let’s get moving.</b></div>
- <form data-save="setup"><h2>Your profile</h2>${formProfile()}${note('You can leave weight blank and start on Sunday.')}
+ return `${installHeader()}<div class="intro"><h1>Welcome!</h1><b>Let’s get moving.</b></div>
+ <form data-save="setup"><h2>Your profile</h2>
+ ${field('name','Name','','text','maxlength="70" autocomplete="given-name" required')}
+ <div class="metrics">${numeric('height','Height (cm)','',1,false,350)}${numeric('weight','Weight (kg)','',0.1,true,1500)}</div>
+ ${note('Weight is optional. You can start on Sunday.')}
  <label class="switch">Use a password<input type="checkbox" name="protect"></label><section id="passwords"></section>
  ${submit('Get started')}</form>${btn('restore','Restore from backup','link center')}
  <p class="center" id="offline"></p>`
 }
 function unlock(){
- return brand()+'<div class="intro"><h1>Welcome back</h1></div><form data-save="unlock">'+password('current','Password')+submit('Unlock Well365')+'</form>'+btn('forgot','Forgot password?','link center')
+ return installHeader()+'<div class="intro"><h1>Welcome back</h1></div><form data-save="unlock">'+password('current','Password')+submit('Unlock Well365')+'</form>'+btn('forgot','Forgot password?','link center')
 }
 function profile(){return heading('Profile')+'<form data-save="profile">'+formProfile(db.profile)+note('Starting weight date · '+fmt(db.start))+submit('Save profile')+'</form>'}
 function security(){
@@ -135,7 +158,7 @@ function calendarCell(d){
 }
 function home(){
  const d=today(),m=view.month||d,v=totals(db.entries,d),count=due(db).length,goal=enabledGoal(db,'water')?.target
- return `<div class="top">${brand()}${btn('pending',icon('bell')+(count?'<sup>'+count+'</sup>':''),'round','Pending updates · '+count)}</div>
+ return `<div class="top">${brand()}${installButton()}${btn('pending',icon('bell')+(count?'<sup>'+count+'</sup>':''),'round','Pending updates · '+count)}</div>
  <section class="scene"><div class="today">${fmt(d,'wdm')} <b>${db.closed.includes(d)?'Closed':'Open'}</b></div><div class="minutes" style="font-size:${v.min>999?11:v.min>99?13.5:16.5}cqw">${v.min}<span>min</span></div><b>Total activity</b><small>${num(v.km)} km · Walk or Run</small></section>
  <section class="ocean"><div class="waterline">${btn('trend:water',icon('water')+'<span>Water today<strong>'+num(v.water)+(goal?' / '+goal:'')+' L</strong></span>','waterCount','Water history')}${goal?`<progress max="${goal}" value="${v.water}"></progress>`:''}${btn('quick','+ Water','quick')}</div>${monthTitle(m,'month')}</section>
  <div class="calendar">${calGrid(m,calendarCell)}
@@ -301,10 +324,10 @@ function timeline(){
  </svg><div class="center"><strong>${g.off?'Inactive':met?'Target reached':today()>g.b?'Target date passed':left+' days from last reading to target'}</strong>${note('Total goal duration · '+days(g.a,g.b)+' days')}</div>${btn('goal:'+g.id,g.off?'Review weight goal':'Edit weight goal','green wide')}`
 }
 function settings(){
- return heading('Settings',false)+row('profile','user','Profile',db.profile.name)+row('security','lock','App password','Set, change or turn off',lock?'On':'Off')+'<h2>Reminders</h2>'+['daily','weight'].map(k=>{
+ return heading('Settings',false,installButton())+row('profile','user','Profile',db.profile.name)+row('security','lock','App password','Set, change or turn off',lock?'On':'Off')+'<h2>Reminders</h2>'+['daily','weight'].map(k=>{
  const r=db.reminders[k]
  return row('reminder:'+k,'bell',k==='daily'?'Daily tracking':'Sunday weight',r.mode==='delay'?'Snooze for '+r.delay+' min':(r.mode==='same'?'Same day · ':'Next day · ')+timeLabel(r.until),r.enabled?timeLabel(r.time):'Off')
- }).join('')+row('pending','clock','Pending updates','Review all reminders',String(due(db).length))+'<h2>Manage data</h2>'+row('export','file','Export Excel report','Readable activity, water, weight and goal data')+row('backup','history','Back up records',lock?'Encrypted with your current password':'Private JSON file · No password')+row('restore','add','Restore from backup','Replace local records and settings')+note('Records stay in this browser. Keep a private backup before moving devices or clearing storage.')+`<p class="center" id="offline"></p>${installEvent?btn('install','Install Well365','dark'):''}${lock?btn('lock','Lock now','outline'):''}<p class="center">Well365 · 1.0.0</p>`
+ }).join('')+row('pending','clock','Pending updates','Review all reminders',String(due(db).length))+'<h2>Manage data</h2>'+row('export','file','Export Excel report','Readable activity, water, weight and goal data')+row('backup','history','Back up records',lock?'Encrypted with your current password':'Private JSON file · No password')+row('restore','add','Restore from backup','Replace local records and settings')+note('Records stay in this browser. Keep a private backup before moving devices or clearing storage.')+`<p class="center" id="offline"></p>${lock?btn('lock','Lock now','outline'):''}<p class="center">Well365 · 1.0.1</p>`
 }
 function reminder(){
  const r=db.reminders[view.kind]
@@ -541,7 +564,7 @@ async function handle(cmd,el){
  case 'export':confirmAction('Export Excel report','This readable report includes your health records without password protection. Use a JSON backup to transfer records.','doExport','Download Excel');break
  case 'doExport':closeModal();download('Well365-'+today()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',workbook(db));break
  case 'restore':closeModal();$('#restore').click();break
- case 'install':if(installEvent){await installEvent.prompt();installEvent=null;refresh()}break
+ case 'install':await installApp();break
  }
 }
 async function exclusive(fn){
@@ -584,7 +607,7 @@ document.addEventListener('change',async e=>{
  const f=e.target
  if(f.name==='period')$('#custom').hidden=f.value!=='custom'
  if(f.name==='mode'){$('#delay').hidden=f.value!=='delay';$('#until').hidden=f.value==='delay'}
- if(f.name==='protect')$('#passwords').innerHTML=f.checked?newPass():''
+ if(f.name==='protect'){app.classList.toggle('protected',f.checked);$('#passwords').innerHTML=f.checked?newPass():''}
  if(f.id==='photo')photo(f.files[0])
  if(f.id==='restore'&&f.files[0]){
   try{
@@ -599,7 +622,17 @@ document.addEventListener('change',async e=>{
  }
 })
 window.addEventListener('storage',e=>{if(e.key===storageKey||e.key===null){stale=true;location.reload()}})
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(view.page==='settings')refresh()})
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();installEvent=e
+ if(modal.open&&modal.querySelector('h2')?.textContent==='Install Well365'){
+  modal.innerHTML='<h2>Install Well365</h2>'+btn('install','Install now','primary')+btn('close','Later','link center')
+ }
+})
+window.addEventListener('appinstalled',()=>{
+ installed=true;installEvent=null
+ document.querySelectorAll('.installBtn').forEach(el=>el.remove())
+ toast('Well365 installed')
+})
 function tick(){
  if(!db||busy||document.hidden)return
  if(screenDate!==today()&&!modal.open&&!$('form')){if(view.page==='home')view.month=null;refresh()}
