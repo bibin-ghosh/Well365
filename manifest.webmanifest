@@ -1,0 +1,12 @@
+{
+  "name":"Well365",
+  "short_name":"Well365",
+  "description":"Your private, offline activity, water and weight tracker",
+  "start_url":"./", "scope":"./","id":"./",
+  "display":"standalone", "theme_color":"#29244b","background_color":"#fffcf8",
+  "icons":[
+    {"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"assets/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"assets/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
