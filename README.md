@@ -1,6 +1,13 @@
-# Well365 1.0.1
+# Well365 1.1.0
 
 Well365 is a mobile-first, offline activity diary. The Sunset Orange release is ready for a static HTTPS host. No build step, API key, database server or account is needed. The first launch starts with a blank profile and no sample records.
+
+## Updating an existing installation
+
+1. Before deploying, go to **Settings → Back up records** and keep the private JSON file outside GitHub.
+2. Extract the release. Replace the files in the same published folder, including the assets directory and sw.js. Keep your current Pages URL and repository name. Do not upload your private backup.
+3. After deployment, open the existing site online. Allow the offline files to download and close all old Well365 tabs and app windows, then reopen. Confirm **Well365 · 1.1.0** and **Ready offline** in Settings. Your saved records should appear automatically in the original browser profile. If they do not, check the address and profile before restoring the JSON backup.
+4. Test airplane mode. The demo is separate and never belongs in the production folder.
 
 ## Publish on GitHub Pages
 
@@ -25,16 +32,17 @@ For GitHub documentation see [Configure a Pages publishing source](https://docs.
 
 ## Log a day
 
+- In Add Entry, pick the date, expand any recorded total to review individual sessions, or tap + Add for a separate entry. Save returns to the selected date and refreshes totals. From a daily log, Add another entry returns to that log.
 - Walk or Run includes outdoor or treadmill, distance in kilometres and duration in whole minutes. Yoga, Meditation, Exercise and Sports take minutes. Each save creates a separate record unless you opened an existing row for editing. Edit or delete by selecting the row in the daily log.
-- Optional photo entry works in Walk or Run. Choose or paste a clear English workout screenshot or treadmill image. Recognition runs locally. It looks for distance in kilometres and duration such as 00:41:00 or 41 min. Two-part clock values are interpreted as minutes and seconds. Check and correct both values before saving. Photos are discarded. No Strava account connection is required or included.
+- Optional photo entry works in Walk or Run. Choose or paste a clear English Strava activity screenshot with the Distance and Time row. Check the exact duration and tap Use to apply rounded whole minutes. Other layouts and treadmill displays may need manual entry. Recognition runs locally. It looks for distance in kilometres and duration such as 00:41:00 or 41 min. Two-part clock values are interpreted as minutes and seconds. Check and correct both values before saving. Photos are discarded. No Strava account connection is required or included.
 - Water shortcuts fill the amount for one drink. Save each drink to increase the daily total. The plus and minus controls change litres, kilometres and kilograms by 0.1. You can type other decimal amounts, including 0.25 L.
 - A starting weight is optional on any setup day. Further readings are limited to one per Sunday. Selecting an already recorded Sunday opens that record for editing. A Sunday setup baseline can be superseded by that Sunday's reading.
-- **View day** opens today. A calendar date opens its own log. **Mark day as complete** clears the daily reminder even for a rest day. Reopen to resume reminders. Saving an entry alone leaves an open day open. Adding or editing a record on a completed day does not reopen it.
-- Calendar colours use exercise time including meditation, yoga and sports. Completed past dates without activity are grey. Today stays white until activity is logged, with an indigo outline. Light is 1–29 minutes, Active is 30–60, and Super is over 60. Future days are white. Water and weight never change the colour.
+- **View day** opens today. A calendar date opens its own log. **Mark day as complete** clears the daily reminder even for a rest day. Reopen to resume reminders. Saving an entry alone leaves an open day open. Completed days are read-only until you explicitly choose Reopen day.
+- Calendar colours use exercise time including meditation, yoga and sports. Completed past dates without activity are grey. Today stays white until activity is logged, with an orange outline. Light is 1–29 minutes, Active is 30–60, and Super is over 60. Future days are white. Water and weight never change the colour.
 
 ## History and goals
 
-- Weeks run Monday to Sunday. A weekly bar opens that date's log. In the monthly chart, weeks stop at month boundaries so the bars add up to the month. Tap a bar for that week's breakdown and daily logs. A yearly bar opens its month. **Daily log** always opens today.
+- Weeks run Monday to Sunday. A weekly bar opens that date's log. In the monthly chart, weeks stop at month boundaries so the bars add up to the month. Tap a bar for that week's breakdown and daily logs. A yearly bar opens its month. **Today’s log** always opens today. The two series use different scales. Orange uses total minutes on the left and teal uses Walk / Run kilometres on the right.
 - Water history offers weekly and monthly daily values plus yearly monthly averages based on recorded days. Weight history uses Sunday readings by month, with monthly averages by year. Missing measurements are not counted as zero.
 - Create multiple independent goals per activity. The same walk may advance a daily 3 km goal and a monthly 100 km goal without duplicating the daily distance. Choose Daily, Weekly, Monthly, Yearly or Ad hoc. Recurring goals count matching entries for the whole current calendar period. Custom dates are inclusive. For walks, choose distance or duration and filter by Outdoor, Treadmill or Both.
 - Water uses one daily target. Weight uses one target weight and a future Sunday. The latest available reading at creation is the baseline. The goal timeline shows the most recent measurement and its actual date. The line ends at that measurement. Goal history uses saved records and the goal settings, so edits may change calculated past results.

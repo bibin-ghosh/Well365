@@ -80,16 +80,35 @@ function workbook(db){
 }
 async function scan(blob,status){
  const url=s=>new URL('./assets/'+s,location.href).href
- const pic=await createImageBitmap(blob),ratio=Math.min(3,1920/Math.max(pic.width,pic.height))
+ const pic=await createImageBitmap(blob),ratio=Math.min(3,2400/Math.max(pic.width,pic.height))
  const canvas=document.createElement('canvas')
  canvas.width=pic.width*ratio;canvas.height=pic.height*ratio
  const ctx=canvas.getContext('2d')
- ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+
  ctx.drawImage(pic,0,0,canvas.width,canvas.height);pic.close()
+ const image=ctx.getImageData(0,0,canvas.width,canvas.height),a=image.data
+ let dark=0
+ for(let i=0;i<a.length;i+=32)if(a[i+3]<128||a[i+1]<90)dark++
+ const invert=dark>a.length/64
+ for(let i=0;i<a.length;i+=4){
+  const gray=a[i+3]<120?255:a[i+1]
+  const ink=a[i+3]>120&&Math.min(a[i],a[i+1],a[i+2])>155
+  a[i]=a[i+1]=a[i+2]=invert?(ink?0:255):gray
+  a[i+3]=255
+ }
+ ctx.putImageData(image,0,0)
  const worker=await Tesseract.createWorker('eng',1,{workerPath:url('worker.min.js'),workerBlobURL:false,corePath:url('tesseract-core-lstm.js'),langPath:url('').slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>{if(m.status==='recognizing text')status('Reading image · '+Math.round(m.progress*100)+'%')},errorHandler:()=>{}})
  try{
   await worker.setParameters({tessedit_pageseg_mode:'11'})
   const {data}=await worker.recognize(canvas)
-  return parsePhoto(data.text)
+  const result=photoReadings(data.text)
+  if(!invert&&(!result.km||!result.times.length)){
+   for(let i=0;i<a.length;i+=4)a[i]=a[i+1]=a[i+2]=a[i]<145?0:255
+   ctx.putImageData(image,0,0)
+   const retry=photoReadings((await worker.recognize(canvas)).data.text)
+   if(!result.km)result.km=retry.km
+   if(!result.times.length)result.times=retry.times
+  }
+  return result
  }finally{await worker.terminate()}
 }

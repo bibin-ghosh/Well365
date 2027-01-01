@@ -12,7 +12,7 @@ const banner=(l,x,r,y)=>`<div class="banner"><div>${safe(l)}<strong>${safe(x)}</
 const field=(n,label,v='',type='text',attrs='')=>`<label>${safe(label)}<input name="${n}" type="${type}" value="${safe(v)}" aria-label="${safe(label)}" ${attrs}></label>`
 const password=(n,l)=>field(n,l,'','password','required autocomplete="'+(n==='current'?'current':'new')+'-password"')
 const newPass=()=>password('pass','New password')+password('again','Confirm password')+'<p>Use at least 8 characters. Keep your password safe. There is no online reset.</p>'
-const numeric=(n,label,val='',step=0.1,optional=false,max=100000000)=>`<label class="quantity"><span>${safe(label)}</span><span class="step">${btn('step:-1','−','','Decrease '+label)}<input aria-label="${safe(label)}" type="number" name="${n}" value="${val??''}" min="${step===1?1:0.001}" step="any" data-step="${step}" max="${max}" inputmode="${step===1?'numeric':'decimal'}" ${optional?'':'required'}>${btn('step:1','+','','Increase '+label)}</span></label>`
+const numeric=(n,label,val='',step=0.1,optional=false,max=100000000)=>`<label class="quantity"><span>${safe(label)}</span><span class="step">${btn('step:-1','−','','Decrease '+label)}<input aria-label="${safe(label)}" type="number" name="${n}" value="${val??''}" placeholder="${n==='km'?'Enter distance':n==='min'?'Enter minutes':''}" min="${step===1?1:0.001}" step="any" data-step="${step}" max="${max}" inputmode="${step===1?'numeric':'decimal'}" ${optional?'':'required'}>${btn('step:1','+','','Increase '+label)}</span></label>`
 const choose=(n,label,options,value)=>`<label>${label}<select name="${n}">${Object.entries(options).map(([k,v])=>`<option value="${k}" ${k===value?'selected':''}>${v}</option>`).join('')}</select></label>`
 const submit=t=>`<button type="submit" class="primary">${t}</button>`
 const note=t=>`<p>${safe(t)}</p>`
@@ -23,7 +23,7 @@ const timeLabel=t=>new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{hour:'n
 function toast(t){
  clearTimeout(toastTimer)
  $('#notice').textContent=t
- toastTimer=setTimeout(()=>$('#notice').textContent='',3000)
+ toastTimer=setTimeout(()=>$('#notice').textContent='',t.includes('saved')?1500:3000)
 }
 function popup(content){
  modal.innerHTML=content
@@ -46,9 +46,19 @@ function back(){
  if(view.weekPopup){const [a,b]=view.weekPopup;delete view.weekPopup;weekDetail(a,b)}
 }
 function finishEntry(savedDate,id){
- while(stack.at(-1)?.page==='add')stack.pop()
- if(stack.at(-1)?.page==='day'&&savedDate&&view.type!=='weight')stack.at(-1).date=savedDate
+ const dest=stack.at(-1),type=view.type
+ if(dest?.page==='add'&&dest.viaDay)stack.pop()
+ const parent=stack.at(-1)
+ if(savedDate&&['day','add'].includes(parent?.page))parent.date=savedDate
+ if(parent?.page==='add')parent.expanded=id?type:null
+ if(savedDate&&parent&&!['day','add'].includes(parent.page)&&savedDate!==today()&&type!=='weight'){
+  view={page:'add',date:savedDate,expanded:type};render();return
+ }
  back()
+ if(view.page==='add'&&id){
+  const option=document.getElementById('opt-'+type)
+  option.classList.add('recent');option.scrollIntoView({block:'nearest'})
+ }
  if(view.page==='day'&&id){
   const item=document.getElementById('entry-'+id)
   if(item){item.classList.add('recent');item.scrollIntoView({block:'center'})}
@@ -67,7 +77,10 @@ function render(y=0){
  const renderers={setup,unlock,home,day,add:addEntry,entry,history:historyPage,goals,goal:goalForm,past,timeline,settings,profile,security,password:passwordPage,reminder,pending}
  const content=renderers[view.page]()
  app.className=view.page
- app.innerHTML=content;showNav();window.scrollTo(0,y)
+ app.innerHTML=content
+ for(const button of app.querySelectorAll('.day .readonly button')){button.disabled=true;button.lastElementChild.outerHTML=icon('lock')}
+ for(const panel of app.querySelectorAll('.saved'))panel.parentNode.querySelector('.optTitle').setAttribute('aria-expanded',String(!panel.hidden))
+ showNav();window.scrollTo(0,y)
  if(db&&['home','settings'].includes(view.page))offlineLabel()
 }
 async function commit(change,newLock=lock,source=db){
@@ -175,30 +188,75 @@ function day(){
  return heading('Daily log')+`<div class="between"><h2>${fmt(d,'wdmy')}</h2><strong class="tag">${closed?'Completed':'Open'}</strong></div>
  ${banner('Total activity',v.min+' min','Walk or Run',num(v.km)+' km')}
  <div class="between"><h3>${items.length} ${items.length===1?'entry':'entries'}</h3><b>Water · ${num(v.water)} L</b></div>
- ${items.map(e=>`<div id="entry-${e.id}">${row('edit:'+e.id,e.type,activities[e.type],e.type==='walk'?e.place+' · '+num(e.km)+' km':e.type==='weight'?'Weigh-in':e.type==='water'?'Amount':'Duration',e.min?e.min+' min':e.value+(e.type==='water'?' L':' kg'))}</div>`).join('')||emptyMsg('No entries yet.')}
+ ${items.map(e=>`<div id="entry-${e.id}" ${closed?'class="readonly"':''}>${row('edit:'+e.id,e.type,activities[e.type],e.type==='walk'?e.place+' · '+num(e.km)+' km':e.type==='weight'?'Weigh-in':e.type==='water'?'Amount':'Duration',movement.includes(e.type)?e.min+' min':e.value+(e.type==='water'?' L':' kg'))}</div>`).join('')||emptyMsg('No entries yet.')}
  ${v.min?'<details><summary>Activity breakdown</summary>'+breakdown(v)+'</details>':''}
- ${closed?note('Daily reminder cleared.'):btn('add',icon('add')+' Add another entry','outline')+note(db.reminders.daily.enabled?'Mark complete to clear the daily reminder.':'You can finish this day at any time.')}
+ ${closed?note('Day completed. Reopen to make changes.'):btn('add',icon('add')+' Add another entry','outline')+note(db.reminders.daily.enabled?'Mark complete to clear the daily reminder.':'You can finish this day at any time.')}
  ${btn('complete',closed?'Reopen day':'Mark day as complete','dark')}`
 }
+function entryHead(title,date,mode='past'){
+ const step=mode==='sunday'?7:1
+ return `<section class="entryHero">${btn('back',icon('back'),'round','Back')}<h1>${title}</h1></section>
+ <div class="dayPick">${btn('moveDay:-'+step,icon('back'),'round','Previous date',shift(date,-step)<'1900-01-01')}<input name="date" type="hidden" value="${date}">${btn('pick:date:'+mode,icon('calendar')+(date===today()?'Today · ':'')+fmt(date,date===today()?'dmy':'wdmy'),'dateChoice','Choose date')}${btn('moveDay:'+step,icon('next'),'round','Next date',shift(date,step)>today())}</div>`
+}
+function records(items,closed){
+ return items.map((e,index)=>btn('edit:'+e.id,`<span>${e.type==='walk'?e.place:activities[e.type]} · ${index+1}</span><b>${e.type==='walk'?num(e.km)+' km · ':''}${movement.includes(e.type)?e.min+' min':num(e.value)+(e.type==='water'?' L':' kg')}</b>${icon(closed?'lock':'edit')}`,'record','Edit '+activities[e.type]+' '+(index+1),closed)).join('')
+}
+function summaryFor(k,items){
+ if(!items.length)return ''
+ const sum=key=>num(items.reduce((s,e)=>s+e[key],0))
+ return (k==='weight'?sum('value')+' kg':k==='water'?sum('value')+' L':(k==='walk'?sum('km')+' km · ':'')+sum('min')+' min')+' · '+items.length+(items.length===1?' entry':' entries')
+}
 function addEntry(){
- return heading('Add Entry')+dates(view.date)+'<h2>Activity</h2>'+movement.map(k=>row('type:'+k,k,activities[k],k==='walk'?'Distance and duration':'Duration in minutes')).join('')+'<h2>Other records</h2>'+row('type:water','water','Water Intake','Litres')+row('type:weight','weight','Weight','Sunday weigh-in')
+ const d=view.date,closed=db.closed.includes(d),v=totals(db.entries,d)
+ return entryHead('Add entry',d)+
+ (closed?'<div class="locked"><b>Day completed</b>'+note('Reopen this day to add or edit records.')+btn('complete','Reopen day','dark')+'</div>':'<h2>What would you like to add?</h2>')+
+ '<section class="choices '+(closed?'readonly':'')+'">'+kinds.map(k=>{
+  const items=db.entries.filter(e=>e.date===d&&e.type===k),locked=k==='weight'&&dt(d).getDay()!==0,edit=k==='weight'&&items.length
+  const summary=locked?'Sunday weigh-in':summaryFor(k,items)
+  const title=`<span class="disc ${k}">${icon(k)}</span><span>${activities[k]}${summary?'<small>'+summary+(items.length?icon('down'):'')+'</small>':''}</span>`
+  return `<div class="option ${locked?'unavailable':''}" id="opt-${k}">${btn(items.length?'expand:'+k:'type:'+k,title,'optTitle','',!items.length&&(closed||locked))}${closed||locked?icon('lock'):btn('type:'+k,icon(edit?'edit':'add')+(edit?'Edit':'Add'),'moreEntry',(edit?'Edit ':'Add ')+activities[k])}
+  ${items.length?'<div class="saved" '+((view.expanded===undefined?closed:view.expanded==="all"||view.expanded===k)?'':'hidden')+'>'+records(items,closed)+'</div>':''}</div>`
+ }).join('')+'</section><div class="loglink"><b>'+v.min+' active min</b>'+btn('log','View day log '+icon('next'),'link')+'</div>'+(closed?'':btn('complete',icon('tick')+' Mark as complete','outline'))
 }
 function formEntry(type,date,id){
  if(type==='weight'){
   date=sunday(date)
   id=db.entries.find(e=>e.type==='weight'&&e.date===date)?.id
  }
+ if(db.closed.includes(date)){go('add',{date});return}
+ if(view.page==='entry'){view={page:'entry',type,date,id};render();return}
  go('entry',{type,date,id})
+}
+function changeEntryDate(date){
+ if(date===view.date)return
+ if(view.page==='entry'&&view.id&&view.type!=='weight'&&!db.closed.includes(date)){
+  if(stack.at(-1)?.page==='add')stack.pop()
+  view={page:'add',date};render();toast('Review this date before adding a new entry.');return
+ }
+ if(view.page==='add'){view.date=date;delete view.expanded;render();return}
+ if(db.closed.includes(date)){
+  if(stack.at(-1)?.page==='add')stack.pop()
+  view={page:'add',date};render();return
+ }
+ const prev=view.id,fields=Object.fromEntries(new FormData($('form')))
+ view.date=date
+ if(view.type==='weight')view.id=db.entries.find(e=>e.type==='weight'&&e.date===date)?.id
+ render()
+ if(view.type==='weight'&&(prev||view.id))return
+ for(const name of ['km','min','value'])if(fields[name]!=null)$('input[name='+name+']').value=fields[name]
+ if(fields.place)handle('place:'+fields.place,$('[data-do="place:'+fields.place+'"]'))
 }
 function entry(){
  const {type,date,id}=view,e=db.entries.find(v=>v.id===id)||{},water=type==='water',weight=type==='weight',walk=type==='walk'
  const target=enabledGoal(db,'water')?.target
  const info=water?banner(date===today()?'Today':fmt(date,'dm'),num(totals(db.entries,date).water)+' L','Daily goal',target?target+' L':'None')+`<div class="amounts">${[0.25,0.5,1].map(v=>btn('water:'+v,'+ '+v+' L')).join('')}</div>`+numeric('value','Amount (litres)',e.value??0.25):weight?numeric('value','Weight (kg)',e.value,0.1,false,1500)+note(id?'This Sunday already has a record. You are editing it.':'One reading per Sunday.'):`${walk?'<h3>Location</h3>'+tabs('place',{Outdoor:'Outdoor',Treadmill:'Treadmill'},e.place||'Outdoor')+'<input type="hidden" name="place" value="'+(e.place||'Outdoor')+'">'+numeric('km','Distance (km)',e.km):''}${numeric('min','Duration (minutes)',e.min,1,false,1440)}`
- return heading(activities[type])+`<form data-save="entry">${dates(date,'date',weight?'Weigh-in date':'Date',weight?'sunday':'past')}${info}
- ${walk?'<details><summary>Read a photo or screenshot</summary><p>Choose or paste an image with distance and time. Check both values before saving. The image stays on this device and is discarded.</p><input type="file" id="photo" accept="image/*" aria-label="Activity photo"><div id="scan" role="status"></div></details>':''}
- ${submit(id?'Save changes':'Save entry')}
+ const items=db.entries.filter(x=>x.date===date&&x.type===type)
+ const previous=items.length&&!id?'<details class="logged"><summary>Already logged '+(date===today()?'today':'on this date')+'<small>'+summaryFor(type,items)+'</small></summary>'+records(items,false)+'</details>':''
+ return `<form data-save="entry">${entryHead((id?'Edit ':'New ')+activities[type],date,weight?'sunday':'past')}${previous}<h2>${id?'Edit session':weight||water?'New reading':'New session'}</h2>${info}
+ ${walk?'<details><summary>Read Strava screenshot</summary><p>Choose or paste the Strava activity screen showing Distance and Time. Check both values before saving. The image stays on this device and is discarded.</p><input type="file" id="photo" accept="image/*" aria-label="Activity photo"><div id="scan" role="status"></div></details>':''}
+ ${submit(id?'Save changes':'Save new entry')}
  ${id?btn('delete','Delete entry','link danger center'):''}
- ${note(db.closed.includes(date)?'Saving updates this completed day without reopening it.':weight?'Saving clears the reminder for this Sunday.':'Saving keeps your day open.')}
+ ${note(weight?'Saving clears the reminder for this Sunday.':'Saving keeps your day open.')}
  </form>`
 }
 function rangeName(p,a,b){
@@ -225,6 +283,14 @@ function bars(data,unit,line=0){
  return btn('bar:'+a+':'+b,`<span style="height:${value?Math.max(3,value/max*126):0}px">${data.length<=7&&caption?'<b>'+caption+'</b>':''}</span><small>${!dense||i%5===0||i===data.length-1?label:''}</small>`,'',rangeName('weekly',a,b)+' · '+(caption?caption+' '+unit:'No entry'),a>today())
  }).join('')}</div>`
 }
+function activityChart(data){
+ const list=data.map(q=>({...q,...totals(db.entries,q.a,q.b)}))
+ const max=(key,step)=>Math.max(step,Math.ceil(Math.max(...list.map(q=>q[key]))/step)*step)
+ const mins=max('min',10),km=max('km',1)
+ const axis=(value,cls)=>'<div class="axis '+cls+'"><b>'+num(value)+'</b><b>'+num(value/2)+'</b><b>0</b></div>'
+ const bar=(x,m)=>'<i style="height:'+(x?Math.max(2,x/m*100):0)+'%"></i>'
+ return '<div class="plot"><div class="keys"><b>Total activity (min)</b><b>Walk / Run (km)</b></div><div class="twins">'+axis(mins,'left')+list.map(q=>btn('bar:'+q.a+':'+q.b,bar(q.min,mins)+bar(q.km,km)+'<small>'+q.label+'</small>','',q.label+' · '+q.min+' min · '+num(q.km)+' km',q.a>today())).join('')+axis(km,'right')+'</div></div>'
+}
 function historyPage(){
  const {kind='activity',period:p='monthly',anchor:s=today()}=view
  const [a,b]=range(p,s),water=kind==='water',weight=kind==='weight',v=totals(db.entries,a,b)
@@ -244,7 +310,7 @@ function historyPage(){
   return head+banner('Daily average',average?+average.toFixed(2)+' L':'—','Daily goal',goal?goal+' L':'None')+
   '<h3>'+(p==='yearly'?'Monthly averages':'Daily water intake')+' (L)</h3>'+bars(data,'L',goal)+note((goal?'Dashed line shows your daily goal. ':'')+'Averages use days with recorded water.')+row('day:'+today(),'water','Today’s log',fmt(today()),num(totals(db.entries,today()).water)+' L')+btn('quick','Add water','primary')
  }
- return head+`<div class="between"><b>Activity · minutes</b>${btn('day:'+today(),'Daily log','link','Daily log')}</div>`+banner('Walk or Run',num(v.km)+' km','Total activity',v.min+' min')+bars(data,'min')+note(p==='weekly'?'Tap a day to see all entries.':p==='monthly'?'Tap a week to see its breakdown. Weeks start on Monday and stop at month end.':'Tap a month to see its weeks.')+breakdown(v)+`<div class="pair">${btn('trend:water','Water trend','blue')}${btn('trend:weight','Weight trend','green')}</div>`
+ return head+`<div class="between"><b>Activity trends</b>${btn('day:'+today(),'Today’s log','link','Today’s log')}</div>`+banner('Walk or Run',num(v.km)+' km','Total activity',v.min+' min')+activityChart(data)+note(p==='weekly'?'Tap a day to see all entries.':p==='monthly'?'Tap a week to see its breakdown. Weeks start on Monday and stop at month end.':'Tap a month to see its weeks.')+breakdown(v)+`<div class="pair">${btn('trend:water','Water trend','blue')}${btn('trend:weight','Weight trend','green')}</div>`
 }
 function weightTrend(a,b,p){
  const data=readings(db).filter(e=>inRange(e,a,b)&&(e.id!=='baseline'||sunday(e.date)===e.date))
@@ -257,7 +323,7 @@ function weightTrend(a,b,p){
  ${[32,80,128].map(y=>`<path d="M5 ${y}H350" stroke="#e2dde1"/>`).join('')}
  <polyline points="${points.map((q,i)=>q.value!=null?x(i)+','+y(q.value):'').join(' ')}" fill="none" stroke="#c43e0b" stroke-width="2.4"/>
  ${points.map(({label,value,a,b},i)=>`<g ${a<=today()?'data-do="bar:'+a+':'+b+'" tabindex="0" role="button" aria-label="'+label+' '+(value==null?'':value.toFixed(1)+' kg')+'"':''}><rect x="${x(i)-13}" y="4" width="26" height="158" fill="transparent"/>${value==null?'':`<circle cx="${x(i)}" cy="${y(value)}" r="4.4" fill="#c43e0b" stroke="white"/><text x="${x(i)}" y="${y(value)-10}" font-size="${yearly?10:12}">${value.toFixed(1)}</text>`}<text x="${x(i)}" y="151" font-size="11">${label}</text></g>`).join('')}</svg>`
- return (data.length?banner((yearly?'Avg · ':'First · ')+filled[0].label,values[0].toFixed(1)+' kg',(yearly?'Avg · ':'Latest · ')+filled.at(-1).label,values.at(-1).toFixed(1)+' kg')+'<h3>'+(yearly?'Monthly averages':'Sunday weigh-ins')+' (kg)</h3>'+svg+note('Average of recorded weigh-ins · '+avg(data.map(e=>e.value)).toFixed(1)+' kg')+data.slice().reverse().map(e=>row(e.id==='baseline'?'profile':'edit:'+e.id,'weight',fmt(e.date,'wdmy'),e.id==='baseline'?'Starting weight':'',e.value+' kg')).join(''):emptyMsg('No Sunday weigh-ins for this period.'))+btn('weigh','Record Sunday weight','primary')
+ return (data.length?banner((yearly?'Avg · ':'First · ')+filled[0].label,values[0].toFixed(1)+' kg',(yearly?'Avg · ':'Latest · ')+filled.at(-1).label,values.at(-1).toFixed(1)+' kg')+'<h3>'+(yearly?'Monthly averages':'Sunday weigh-ins')+' (kg)</h3>'+svg+note('Average of recorded weigh-ins · '+avg(data.map(e=>e.value)).toFixed(1)+' kg')+data.slice().reverse().map(e=>row(e.id==='baseline'?'profile':'edit:'+e.id,'weight',fmt(e.date,'wdmy'),e.id==='baseline'?'Starting weight':'',e.value+' kg')).join(''):emptyMsg('No Sunday weigh-ins for this period.'))+btn('weigh','Sunday weigh-in · '+fmt(sunday(today()),'dm'),'primary')
 }
 const unitName=g=>g.type==='water'?'L':g.type==='weight'?'kg':g.unit
 function goalLabel(g){
@@ -327,7 +393,7 @@ function settings(){
  return heading('Settings',false,installButton())+row('profile','user','Profile',db.profile.name)+row('security','lock','App password','Set, change or turn off',lock?'On':'Off')+'<h2>Reminders</h2>'+['daily','weight'].map(k=>{
  const r=db.reminders[k]
  return row('reminder:'+k,'bell',k==='daily'?'Daily tracking':'Sunday weight',r.mode==='delay'?'Snooze for '+r.delay+' min':(r.mode==='same'?'Same day · ':'Next day · ')+timeLabel(r.until),r.enabled?timeLabel(r.time):'Off')
- }).join('')+row('pending','clock','Pending updates','Review all reminders',String(due(db).length))+'<h2>Manage data</h2>'+row('export','file','Export Excel report','Readable activity, water, weight and goal data')+row('backup','history','Back up records',lock?'Encrypted with your current password':'Private JSON file · No password')+row('restore','add','Restore from backup','Replace local records and settings')+note('Records stay in this browser. Keep a private backup before moving devices or clearing storage.')+`<p class="center" id="offline"></p>${lock?btn('lock','Lock now','outline'):''}<p class="center">Well365 · 1.0.1</p>`
+ }).join('')+row('pending','clock','Pending updates','Review all reminders',String(due(db).length))+'<h2>Manage data</h2>'+row('export','file','Export Excel report','Readable activity, water, weight and goal data')+row('backup','history','Back up records',lock?'Encrypted with your current password':'Private JSON file · No password')+row('restore','add','Restore from backup','Replace local records and settings')+note('Records stay in this browser. Keep a private backup before moving devices or clearing storage.')+`<p class="center" id="offline"></p>${lock?btn('lock','Lock now','outline'):''}<p class="center">Well365 · 1.1.0</p>`
 }
 function reminder(){
  const r=db.reminders[view.kind]
@@ -411,7 +477,7 @@ async function save(form){
   else e.min=amount(f.min,true)
   if(type==='walk'){e.km=amount(f.km);e.place=f.place}
   await commit(next=>saveEntry(next,e))
-  finishEntry(e.date,e.id);toast(type==='weight'?'Weight saved · '+fmt(e.date):'Entry saved successfully');break
+  finishEntry(e.date,e.id);toast(type==='weight'?'Weight saved · '+fmt(e.date):'Entry saved');break
  }
  case 'goal':{
   const g=goalFrom(f)
@@ -462,7 +528,7 @@ async function handle(cmd,el){
    if(view.page!=='add'&&view.page!=='entry')go('add',{date:view.page==='day'?view.date:today()})
    else if(view.page==='entry'){
     const date=view.date
-    if(stack.at(-1)?.page==='add')back()
+    if(stack.at(-1)?.page==='add'){stack.at(-1).date=date;back()}
     else{view={page:'add',date};render()}
    }
   }else reset(arg)
@@ -470,7 +536,19 @@ async function handle(cmd,el){
  case 'month':view.month=shift(view.month||today(),+arg,'month');refresh();break
  case 'monthly':go('history',{period:'monthly',anchor:earlier(view.month||today(),today())});break
  case 'day':go('day',{date:arg,tab:view.page==='history'?'history':'home'});break
- case 'add':go('add',{date:view.date});break
+ case 'add':go('add',{date:view.date,viaDay:true});break
+ case 'moveDay':changeEntryDate(shift(view.date,+arg));break
+ case 'log':
+  if(stack.at(-1)?.page==='day'&&stack.at(-1).date===view.date)back()
+  else go('day',{date:view.date,tab:'add'})
+  break
+ case 'expand':{
+  const panel=el.closest('.option').querySelector('.saved')
+  panel.hidden=!panel.hidden
+  el.setAttribute('aria-expanded',String(!panel.hidden))
+  view.expanded=panel.hidden?null:arg
+  break
+ }
  case 'type':formEntry(arg,view.date);break
  case 'quick':formEntry('water',today());break
  case 'weigh':formEntry('weight',arg||today());break
@@ -484,11 +562,11 @@ async function handle(cmd,el){
    else v.closed.push(d)
    delete v.snoozes['daily:'+d]
   })
-  refresh();toast(db.closed.includes(d)?'Day completed':'Day reopened');break
+  view.expanded="all";render();toast(db.closed.includes(d)?'Day completed':'Day reopened');break
  }
  case 'delete':confirmAction('Delete this entry?','Your totals and goals will update.','doDelete','Delete entry');break
  case 'doDelete':
-  await commit(v=>{v.entries=v.entries.filter(e=>e.id!==view.id)})
+  check(!db.closed.includes(view.date),'Reopen the day first.');await commit(v=>{v.entries=v.entries.filter(e=>e.id!==view.id)})
   closeModal();finishEntry();toast('Entry deleted');break
  case 'step':stepField(el.parentNode.querySelector('input'),+arg);break
  case 'water':$('input[name=value]').value=arg;break
@@ -512,19 +590,8 @@ async function handle(cmd,el){
  case 'date':{
   closeModal()
   const n=pickState.name,input=$('input[name='+n+']')
-  input.value=arg;input.nextElementSibling.innerHTML=fmt(arg,'wdmy')+icon('calendar')
-  if(n==='date'){
-   view.date=arg
-   if(view.page==='entry'&&view.type==='weight'){
-    const typed=$('input[name=value]').value,wasEditing=view.id
-    view.id=db.entries.find(e=>e.type==='weight'&&e.date===arg)?.id;refresh()
-    if(!view.id&&!wasEditing)$('input[name=value]').value=typed
-   }
-   if(view.page==='entry'&&view.type==='water'){
-    const target=enabledGoal(db,'water')?.target
-    $('.banner').outerHTML=banner(arg===today()?'Today':fmt(arg,'dm'),num(totals(db.entries,arg).water)+' L','Daily goal',target?target+' L':'None')
-   }
-  }
+  if(n==='date')changeEntryDate(arg)
+  else{input.value=arg;input.nextElementSibling.innerHTML=fmt(arg,'wdmy')+icon('calendar')}
   break
  }
  case 'trend':go('history',{kind:arg,period:arg==='weight'&&view.period!=='yearly'?'monthly':view.period||(view.page==='home'?'weekly':'monthly'),anchor:view.anchor||today()});break
@@ -592,14 +659,30 @@ async function photo(file){
  const target=$('#scan')
  if(!target||!file)return
  target.closest('details').open=true
- const status=t=>target.textContent=t
+ const token=target.scanId=Symbol()
+ const current=()=>target.isConnected&&target.scanId===token
+ const status=t=>{if(current())target.textContent=t}
  status('Reading on this device…')
  try{
-  const res=await scan(file,status)
-  if(!target.isConnected)return
-  if(res.km)$('input[name=km]').value=res.km
-  if(res.min)$('input[name=min]').value=res.min
-  status(res.km&&res.min?'Check distance and minutes before saving.':'Some values were unclear. Please check and complete both fields.')
+  const {km,times}=await scan(file,status)
+  if(!current())return
+  if(!km&&!times.length)return status('No clear distance or time. Please enter both manually.')
+  status((km?km+' km detected. ':'Distance unclear. Enter it manually. ')+(times.length>1?'Choose the workout time.':times.length?'Check the time before applying.':'Enter the time manually.'))
+  for(const seconds of times.length?times:[0]){
+   const exact=[Math.floor(seconds/3600)+'h',Math.floor(seconds/60)%60+'m',seconds%60+'s'].filter(x=>parseInt(x)>0).join(' ')
+   const button=document.createElement('button')
+   button.type='button'
+   button.className='link'
+   button.style.display='block'
+   button.textContent=seconds?'Use '+exact+' → '+photoMinutes(seconds)+' min':'Use '+km+' km'
+   button.onclick=()=>{
+    if(!current())return
+    if(km)$('input[name=km]').value=km
+    if(seconds)$('input[name=min]').value=photoMinutes(seconds)
+    status((seconds?exact+' entered as '+photoMinutes(seconds)+' min. ':'')+'Review both fields before saving.')
+   }
+   target.append(button)
+  }
  }catch{status('Could not read this photo. Please enter the values manually.')}
 }
 document.addEventListener('paste',e=>{const file=e.clipboardData.files[0];if(file&&$('#scan')){e.preventDefault();photo(file)}})
@@ -608,7 +691,7 @@ document.addEventListener('change',async e=>{
  if(f.name==='period')$('#custom').hidden=f.value!=='custom'
  if(f.name==='mode'){$('#delay').hidden=f.value!=='delay';$('#until').hidden=f.value==='delay'}
  if(f.name==='protect'){app.classList.toggle('protected',f.checked);$('#passwords').innerHTML=f.checked?newPass():''}
- if(f.id==='photo')photo(f.files[0])
+ if(f.id==='photo'&&f.files[0]){photo(f.files[0]);f.value=''}
  if(f.id==='restore'&&f.files[0]){
   try{
    const file=f.files[0];f.value=''

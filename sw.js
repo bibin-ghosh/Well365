@@ -1,6 +1,6 @@
 const scope=self.registration.scope
 const prefix='well365:'+scope
-const version=prefix+'v1.0.1-final'
+const version=prefix+'v1.1.0'
 const files=['./','index.html','style.css','app.js','icons.js','model.js','files.js','manifest.webmanifest',
  ...['sunset.svg','mark.svg','icon-192.png','icon-512.png','DMSans_400Regular.ttf','DMSans_700Bold.ttf','tesseract.min.js','worker.min.js','tesseract-core-lstm.js','tesseract-core-lstm.wasm','eng.traineddata'].map(s=>'assets/'+s)]
 self.addEventListener('install',e=>e.waitUntil((async()=>{

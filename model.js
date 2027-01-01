@@ -1,5 +1,5 @@
 'use strict'
-const activities={walk:'Walk or Run',yoga:'Yoga',med:'Meditation',gym:'Exercise',sport:'Sports',water:'Water Intake',weight:'Weight'}
+const activities={walk:'Walk / Run',yoga:'Yoga',med:'Meditation',gym:'Exercise',sport:'Games / Sports',water:'Water',weight:'Weight'}
 const kinds=Object.keys(activities),movement=kinds.slice(0,5)
 const periods={daily:'Daily',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly',custom:'Ad hoc'}
 const pad=n=>String(n).padStart(2,'0')
@@ -73,6 +73,8 @@ function goalResult(db,g,s){
 }
 const enabledGoal=(db,type)=>db.goals.find(g=>!g.off&&g.type===type)
 function saveEntry(db,e){
+ check(!db.closed.includes(e.date)&&!db.closed.includes(db.entries.find(x=>x.id===e.id)?.date),'Reopen the day first.')
+
  if(e.type==='weight'&&db.entries.some(v=>v.type==='weight'&&v.date===e.date&&v.id!==e.id))throw Error('A weight is already recorded for this Sunday. Edit it from the daily log.')
  const pos=db.entries.findIndex(v=>v.id===e.id)
  if(pos===-1)db.entries.push(e)
@@ -136,11 +138,28 @@ function validate(db){
  check(db.snoozes&&Object.entries(db.snoozes).every(([k,v])=>/^(daily|weight):\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(v)))
  return db
 }
-function parsePhoto(raw){
- const text=raw.toLowerCase().replace(/(\d),(\d)/g,'$1.$2')
+function photoReadings(raw){
+ const text=raw.toLowerCase().replace(/(\d),(\d)/g,'$1.$2').replace(/\s+/g,' ')
  const distance=text.match(/(\d+(?:\.\d+)?)\s*(?:km\b|kilomet)/)||text.match(/distance\s*(?:\(km\)|km)?\s*[:\-]?\s*(\d+(?:\.\d+)?)/)
- const clock=text.match(/(?:duration|moving time|elapsed time|time)\s*[:\-]?\s*(\d+):(\d\d)(?::(\d\d))?/)||text.match(/\b(\d+):(\d\d)(?::(\d\d))?\b/)
- const units=text.match(/(?:(\d+)\s*h(?:rs?|ours?)?\s*)?(\d+)\s*m(?:in(?:ute)?s?)?\b/)
- let min=units?Number(units[1]||0)*60+Number(units[2]):clock?clock[3]?+clock[1]*60+Number(clock[2])+Number(clock[3])/60:+clock[1]+Number(clock[2])/60:0
- return {km:distance?Number(distance[1]):null,min:min?Math.max(1,Math.round(min)):null}
+ const km=Number(distance?.[1])||null
+ const times=[]
+ function add(h,m,s){
+  const seconds=Number(h||0)*3600+Number(m||0)*60+Number(s||0)
+  if(seconds>0&&seconds<=86400&&!times.includes(seconds))times.push(seconds)
+ }
+ // A bare m is also used for elevation and map scale.
+ for(const match of text.matchAll(/\b(?:(\d+)\s*h(?:rs?|ours?)?\s*)?(\d+)\s*(m(?:in(?:ute)?s?)?)(?:\s*([0-5]?\d)\s*s(?:ec(?:ond)?s?)?)?\b/g)){
+  const before=text.slice(0,match.index)
+  if(match[1]||match[4]||match[3]!=='m'||/(?:time|duration|km)\s*[:\-]?\s*$/.test(before))add(match[1],match[2],match[4])
+ }
+ for(const match of text.matchAll(/\b(?:time|duration|km)\s*[:\-]?\s*(\d+):([0-5]\d)(?::([0-5]\d))?\b(?![:\d]|\s*(?:am|pm)\b)/g)){
+  if(match[3])add(match[1],match[2],match[3])
+  else add(0,match[1],match[2])
+ }
+ return {km,times}
+}
+function photoMinutes(seconds){return Math.max(1,Math.round(seconds/60))}
+function parsePhoto(raw){
+ const {km,times}=photoReadings(raw)
+ return {km,min:times.length===1?photoMinutes(times[0]):null}
 }

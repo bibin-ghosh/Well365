@@ -1,32 +1,17 @@
-# Well365 1.0.1 mobile update
+# Well365 1.1.0 verification
 
-Setup and Install were reviewed in Chrome using 320 × 568, 360 × 640 and 390 × 844 frames. The fallback instructions appeared when the native prompt was unavailable. The 219 automated checks passed again. Native phone installation still needs a device check.
+The production files ran on a local HTTP server under a site subpath in headless Chromium. All test data was temporary. The production package contains no diary records or screenshots.
 
-# Well365 1.0.0 verification
+## Results
 
-The release was tested with disposable records on a local subpath. No test records, browser profile, backups or sample spreadsheets are included in this distribution.
+- 85 automated browser assertions passed, including layout checks. Tested 320, 360, 390, 430 and 768 px widths. Initial setup fit 320 × 568, 360 × 640 and 390 × 844 without scrolling with password fields collapsed.
+- Verified repeated sessions for each activity, water and distance steppers, one reading per Sunday, date changes from the form, closed-day protection, reopen, edit, delete and completion. Verified a 15th entry appeared in the originating daily log.
+- Exercised activity charts, week popups and back navigation, yearly drill-down, water and weight history, seven concurrent goals, measurement switching, and the weight goal timeline.
+- Tested profile and reminder settings, a three-item reminders queue, snooze all, password set, unlock, change and removal. Downloaded JSON and restored it. Opened the exported workbook and checked all six worksheet names.
+- Reloaded offline and tested local OCR with the supplied Strava feed layout. Read 2.80 km and 32m 36s, rounded to 33 minutes. Manual review remains necessary.
+- Tested a v1.0.1 to v1.1.0 cache upgrade using an encrypted sample profile on the same path. Verified the stored snapshot remained unchanged after activation and offline reload. Unlocked, reopened the completed day and saved water while retaining the original walk.
+- Additional model checks passed for calendar thresholds, 12 months of leap-year week boundaries, 30 combinations of goal period, unit and location, Sunday uniqueness, snooze options and clock rejection.
 
-## Browser checks
+## Device checks after publishing
 
-- First run, setup without a password, local persistence, reload, calendar colours and the View day action.
-- Distance controls from 3.7 through 3.8, 3.9 and 4 km. Water controls from 1 through 1.1 and 1.2 L. Quarter-litre and half-litre quick selections.
-- Three entries totalling 55 activity minutes, followed by a 10-minute Sports entry. The daily log immediately showed four entries and 65 minutes. Water remained separate.
-- Complete, reload, reopen, edit duration, delete a water entry and snooze a pending reminder.
-- Home and trend water saves, a Sunday weight save, monthly and yearly weight views, historical entry saves and review of daily details from weekly and monthly charts.
-- Back from a selected day restores the week breakdown. The year view shows all twelve months. December drills into December.
-- A single 4 km walk advanced the 3 km daily and 100 km monthly goals independently. Daily yoga, daily water, a target Sunday, an ad hoc time target and retaining a value when switching between distance and duration were checked.
-- Inspected layouts in 360 × 800 and 412 × 892 browser frames. Corrected and retested wrapping of a three-digit chart label.
-- A generated English image with 3.70 km and 00:41:00 returned 3.7 km and 41 minutes using the bundled reader.
-- After caching, removed the page, scripts, styles and assets from the test server, leaving the service worker endpoint. Reloaded, recorded a meditation entry, reloaded again and verified its contribution to the goal. Restored the files after the check.
-
-## Automated checks
-
-146 date, calculation, validation and file assertions were run under both Asia/Kolkata and America/New_York. Coverage included four years of month boundaries, a leap day, the week crossing New Year, activity thresholds, unit totals, filters, recurrence, simultaneous reminders, snooze options, duplicate Sunday protection, encryption and malformed data rejection.
-
-73 additional assertions ran against the application functions using simulated storage and forms. They exercised password enablement and change, lock and unlock, password removal, plain and encrypted restore, return destinations, monthly and yearly weight returns, water returns, 25 activity and period combinations and goal history.
-
-The generated .xlsx file was opened independently with openpyxl. The six worksheet names, individual values, daily total and special characters were checked.
-
-## Scope
-
-The browser checks used Chrome. Physical Android and iOS installations, the user's GitHub deployment, actual treadmill screens, device-specific file pickers and a physical phone-to-phone transfer were not tested. The real-time alarm capability is limited to in-app reminders.
+Open the actual Pages URL, check Install or the browser installation menu, close and reopen the installed app, then check Ready offline and try airplane mode. Browser installation prompts, physical Android and iOS devices, and the live GitHub deployment were outside the local test environment. In-app reminders appear while the app is open or when it is reopened.
